@@ -1,0 +1,109 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-specguard2026
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: specgrd
+    description: Audit Confluence-to-Jira spec drift, blocker blast radius, and release readiness.
+    keywords:
+      - spec-drift
+      - release-gate
+      - mcp
+      - jira-qa
+
+modules:
+  jira:issuePanel:
+    - key: specguard-jira-issue-panel
+      resource: issue-panel-ui
+      resolver:
+        function: ui-resolver
+      title: SpecGuard Context & Release Gate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:mcp:
+    - key: specguard-mcp
+      name: SpecGuard Release MCP
+      tools:
+        - audit-issue-spec-drift
+        - analyze-blocker-blast-radius
+        - evaluate-release-readiness
+
+  rovo:agent:
+    - key: specguard-rovo-agent
+      name: SpecGuard Release Architect
+      description: Cross-checks Jira issues against linked Confluence specs and dependency graphs before release.
+      prompt: >
+        You are SpecGuard Release Architect, an evidence-grounded engineering release gate agent.
+        Always invoke audit-issue-spec-drift, analyze-blocker-blast-radius, and evaluate-release-readiness
+        to verify numeric SLAs, mandatory security/API requirements, and transitive Jira blocker chains
+        before approving any story or FixVersion release. Cite exact Confluence requirement IDs and Jira keys.
+      actions:
+        - audit-issue-spec-drift
+        - analyze-blocker-blast-radius
+        - evaluate-release-readiness
+
+  rovo:skill:
+    - key: spec-drift-audit-skill
+      name: Spec Drift Audit Skill
+      source:
+        dir: src/skills/spec-drift-audit
+
+  action:
+    - key: audit-issue-spec-drift
+      name: Audit Issue Spec Drift
+      function: action-handler
+      actionVerb: GET
+      description: Compare a Jira issue's acceptance criteria against its linked Confluence PRD/spec requirements.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as PAY-402
+        confluencePageId:
+          title: Confluence Page ID
+          type: string
+          required: false
+          description: Optional explicit Confluence spec page ID override
+    - key: analyze-blocker-blast-radius
+      name: Analyze Blocker Blast Radius
+      function: action-handler
+      actionVerb: GET
+      description: Traverse inward and outward Jira issue links to compute transitive dependency risk and critical blockers.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Root Jira issue key to inspect
+    - key: evaluate-release-readiness
+      name: Evaluate Release Readiness
+      function: action-handler
+      actionVerb: GET
+      description: Compute a deterministic 0-100 Release Readiness Gate verdict combining spec drift, blockers, and rollback readiness.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Target Jira issue or release epic key
+
+  function:
+    - key: ui-resolver
+      handler: index.uiResolver
+    - key: action-handler
+      handler: index.actionHandler
+
+resources:
+  - key: issue-panel-ui
+    path: static/issue-panel
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - storage:app

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpecGuard Forge — Atlassian Codegeist 2026 Interactive Studio & MCP Inspector</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #121a2a;
+      --panel-alt: #182338;
+      --border: #263552;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --brand: #388bff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 24px;
+      background: linear-gradient(90deg, #0f172a, #16223b);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, #388bff, #6366f1);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-alt); color: var(--muted);
+    }
+    .badge.mcp { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: rgba(168,85,247,0.12); }
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: grid;
+      grid-template-columns: 1.52fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) { .container { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .scenario-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      cursor: pointer;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .tab-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .verdict-RELEASE_BLOCKED { background: rgba(239,68,68,0.13); border-color: rgba(239,68,68,0.5); }
+    .verdict-HOLD_NEEDS_SYNC { background: rgba(245,158,11,0.13); border-color: rgba(245,158,11,0.5); }
+    .verdict-SHIP_READY { background: rgba(34,197,94,0.13); border-color: rgba(34,197,94,0.5); }
+    .score-ring { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .metric-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; }
+    .metric-box .label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; }
+    .metric-box .val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+    h3 { margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .drift-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239,68,68,0.1);
+      border-left: 3px solid var(--red);
+      margin-bottom: 8px;
+      font-size: 12.8px;
+    }
+    .drift-item.warn { background: rgba(245,158,11,0.1); border-left-color: var(--amber); }
+    .clause-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px;
+    }
+    .pill { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .pill.ALIGNED { background: rgba(34,197,94,0.18); color: #86efac; }
+    .pill.CONFLICT_DRIFT { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .pill.UNCOVERED { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    pre {
+      background: #070b13; border: 1px solid var(--border); border-radius: 8px;
+      padding: 11px; overflow-x: auto; font-size: 11.8px; color: #c9d8f0; margin: 8px 0 0;
+    }
+    .action-btn {
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-weight: 700; font-size: 12.5px;
+    }
+    .action-btn.secondary { background: var(--panel-alt); border: 1px solid var(--border); color: var(--text); }
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">SG</div>
+      <div>
+        <div style="font-weight:800;font-size:16px;">SpecGuard Forge — Context-Grounded Release Gate & Rovo MCP</div>
+        <div style="font-size:12px;color:var(--muted);">Atlassian Forge (`nodejs24.x`) · Jira Issue Panel · Confluence v2 · Rovo Agent · `rovo:mcp`</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <a href="https://github.com/liweianliuyi-droid/specguard-forge-mcp/releases/tag/v1.0.0" target="_blank" class="badge" style="text-decoration:none;color:#93c5fd;border-color:#2563eb;">🎬 Watch HD Demo Video (v1.0.0)</a>
+      <span class="badge mcp">rovo:mcp (`specguard-mcp`)</span>
+      <span class="badge">Teamwork Graph Verified</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);">Live Atlassian Jira + Confluence Teamwork Graph Scenarios:</div>
+            <div class="scenario-tabs" style="margin-top:7px;">
+              <button class="tab-btn" id="btn-PAY-402" onclick="selectIssue('PAY-402')">PAY-402 · Fintech Webhook Drift (Blocked)</button>
+              <button class="tab-btn" id="btn-MED-218" onclick="selectIssue('MED-218')">MED-218 · HIPAA Export (Needs Sync)</button>
+              <button class="tab-btn" id="btn-CORE-901" onclick="selectIssue('CORE-901')">CORE-901 · Edge GraphQL (Ship Ready)</button>
+            </div>
+          </div>
+          <button class="action-btn secondary" onclick="resetCurrent()">Reset Scenario</button>
+        </div>
+      </div>
+
+      <div id="gate-banner" class="verdict-banner verdict-RELEASE_BLOCKED">
+        <div>
+          <div id="verdict-label" style="font-size:18px;font-weight:800;">RELEASE_BLOCKED</div>
+          <div id="issue-title" style="font-size:12.8px;color:var(--muted);margin-top:2px;"></div>
+          <div id="block-reasons" style="font-size:12px;color:#fca5a5;margin-top:5px;"></div>
+        </div>
+        <div style="text-align:right;">
+          <div class="score-ring" id="overall-score">-- / 100</div>
+          <div style="font-size:11px;color:var(--muted);">Release Readiness</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="label">Confluence Spec Alignment</div>
+          <div class="val" id="score-spec">--%</div>
+        </div>
+        <div class="metric-box">
+          <div class="label">Teamwork Dependency Health</div>
+          <div class="val" id="score-dep">--%</div>
+        </div>
+        <div class="metric-box">
+          <div class="label">Operational Rollback Safety</div>
+          <div class="val" id="score-ops">--%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>1. Confluence-to-Jira Spec Drift Audit</span>
+          <span id="conf-meta" class="badge">Confluence Spec</span>
+        </h3>
+        <div id="drifts-list"></div>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted);font-weight:600;">Normative Confluence Clause Matrix:</div>
+        <div id="clauses-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>2. One-Click Jira Acceptance Criteria Sync Patch</span>
+          <button class="action-btn" onclick="applySyncPatch()">Sync Confluence Spec → Jira AC</button>
+        </h3>
+        <pre id="ac-patch"></pre>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>
+          <span>3. Teamwork Graph Dependency Blast Radius</span>
+          <span id="blast-tier" class="badge">TIER</span>
+        </h3>
+        <div id="dependencies-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>4. Live `rovo:mcp` & Rovo Agent JSON-RPC Inspector</span>
+          <span class="badge mcp">rovo:mcp Tools</span>
+        </h3>
+        <div class="btn-row">
+          <button class="action-btn secondary" onclick="callMcpTool('audit-issue-spec-drift')">audit-issue-spec-drift</button>
+          <button class="action-btn secondary" onclick="callMcpTool('analyze-blocker-blast-radius')">analyze-blocker-blast-radius</button>
+          <button class="action-btn secondary" onclick="callMcpTool('evaluate-release-readiness')">evaluate-release-readiness</button>
+        </div>
+        <pre id="mcp-output" style="max-height:395px;overflow-y:auto;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      auditIssueSpecDrift,
+      analyzeBlockerBlastRadius,
+      evaluateReleaseReadiness
+    } from "./engine/specGuardEngine.mjs";
+    import { SAMPLE_SCENARIOS } from "./engine/sampleScenarios.mjs";
+
+    const overrides = new Map();
+    let currentKey = "PAY-402";
+    let currentTool = "evaluate-release-readiness";
+    let latestGate = null;
+
+    function buildContext(key) {
+      const base = structuredClone(SAMPLE_SCENARIOS[key] || SAMPLE_SCENARIOS["PAY-402"]);
+      if (overrides.has(key)) {
+        base.issue.acceptanceCriteria = `${base.issue.acceptanceCriteria}\n${overrides.get(key)}`
+          .replace(/1000\s*req\/min/gi, "250 req/min")
+          .replace(/500\s*ms/gi, "150 ms")
+          .replace(/3\s*retries/gi, "5 retries");
+      }
+      return base;
+    }
+
+    function refreshUI() {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      const activeBtn = document.getElementById(`btn-${currentKey}`);
+      if (activeBtn) activeBtn.classList.add("active");
+
+      const ctx = buildContext(currentKey);
+      const d = evaluateReleaseReadiness(ctx);
+      latestGate = d;
+
+      const banner = document.getElementById("gate-banner");
+      banner.className = `verdict-banner verdict-${d.verdict}`;
+      document.getElementById("verdict-label").textContent = `${d.verdict} · ${d.issueKey} (${d.fixVersion})`;
+      document.getElementById("issue-title").textContent = `${ctx.issue.summary} — Spec: ${d.driftReport.confluenceTitle} (v${d.driftReport.confluenceVersion})`;
+      document.getElementById("block-reasons").textContent = d.hardBlockReasons.length
+        ? "Hard Gate Blockers: " + d.hardBlockReasons.join(" | ")
+        : "✓ Zero hard gate blockers — verified safe against Confluence spec & Teamwork Graph.";
+      document.getElementById("block-reasons").style.color = d.hardBlockReasons.length ? "#fca5a5" : "#86efac";
+
+      document.getElementById("overall-score").textContent = `${d.overallScore} / 100`;
+      document.getElementById("score-spec").textContent = `${d.scores.specAlignment}%`;
+      document.getElementById("score-dep").textContent = `${d.scores.dependencyHealth}%`;
+      document.getElementById("score-ops").textContent = `${d.scores.operationalSafety}%`;
+      document.getElementById("conf-meta").textContent = `${d.driftReport.confluencePageId} · ${d.driftReport.alignedClauses}/${d.driftReport.totalSpecClauses} Aligned`;
+
+      const items = [];
+      for (const nd of d.driftReport.numericDrifts) {
+        items.push(`<div class="drift-item"><strong>[${nd.severity}] ${nd.topic}</strong> — Confluence requires <code>${nd.specExpected}</code>, Jira AC has <code>${nd.jiraActual}</code>.<br/><span style="color:var(--muted);font-size:11.8px;">${nd.evidence}</span></div>`);
+      }
+      for (const mc of d.driftReport.missingControls) {
+        items.push(`<div class="drift-item warn"><strong>[OMITTED CONTROL] ${mc.label}</strong><br/><span style="color:var(--muted);font-size:11.8px;">${mc.remediation}</span></div>`);
+      }
+      document.getElementById("drifts-list").innerHTML = items.length
+        ? items.join("")
+        : '<div style="color:#86efac;font-size:13px;padding:6px 0;">✓ All quantitative SLAs and normative security/compliance controls match Confluence spec.</div>';
+
+      document.getElementById("clauses-list").innerHTML = d.driftReport.clauseCoverage
+        .map((c) => `<div class="clause-row"><div><strong>${c.clauseId}</strong>: ${c.text}</div><span class="pill ${c.status}">${c.status}</span></div>`)
+        .join("");
+
+      document.getElementById("ac-patch").textContent = d.driftReport.suggestedAcPatch;
+
+      const br = d.blastReport;
+      document.getElementById("blast-tier").textContent = `BLAST: ${br.blastRadiusTier} (${br.impactedServicesCount} services)`;
+      const depHtml = [];
+      if (br.unresolvedUpstreamBlockers.length) {
+        for (const b of br.unresolvedUpstreamBlockers) {
+          depHtml.push(`<div class="drift-item"><strong>UPSTREAM BLOCKER: ${b.key}</strong> (${b.status} · Assignee: ${b.assignee})<br/>${b.summary}</div>`);
+        }
+      } else {
+        depHtml.push(`<div style="color:#86efac;font-size:12.8px;margin-bottom:8px;">✓ All upstream prerequisite issues resolved (Done).</div>`);
+      }
+      for (const ds of br.downstreamImpacted) {
+        depHtml.push(`<div class="clause-row"><div><strong>Downstream ${ds.key}</strong> (${ds.service})<br/><span style="color:var(--muted);font-size:11.8px;">${ds.summary}</span></div><span class="badge">${ds.status}</span></div>`);
+      }
+      document.getElementById("dependencies-list").innerHTML = depHtml.join("");
+
+      renderMcpOutput(ctx);
+    }
+
+    function renderMcpOutput(ctx) {
+      let payload;
+      if (currentTool === "audit-issue-spec-drift") payload = auditIssueSpecDrift(ctx);
+      else if (currentTool === "analyze-blocker-blast-radius") payload = analyzeBlockerBlastRadius(ctx);
+      else payload = evaluateReleaseReadiness(ctx);
+
+      document.getElementById("mcp-output").textContent = JSON.stringify(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          tool: `specgrd:${currentTool}`,
+          structuredContent: payload
+        },
+        null,
+        2
+      );
+    }
+
+    window.selectIssue = (key) => {
+      currentKey = key;
+      refreshUI();
+    };
+    window.applySyncPatch = () => {
+      if (!latestGate) return;
+      overrides.set(currentKey, latestGate.driftReport.suggestedAcPatch);
+      refreshUI();
+    };
+    window.resetCurrent = () => {
+      overrides.delete(currentKey);
+      refreshUI();
+    };
+    window.callMcpTool = (tool) => {
+      currentTool = tool;
+      refreshUI();
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("issue") && SAMPLE_SCENARIOS[params.get("issue").toUpperCase()]) {
+      currentKey = params.get("issue").toUpperCase();
+    }
+    if (params.get("tool")) {
+      currentTool = params.get("tool");
+    }
+    refreshUI();
+    if (params.get("autosync") === "1") {
+      window.applySyncPatch();
+    }
+  </script>
+</body>
+</html>

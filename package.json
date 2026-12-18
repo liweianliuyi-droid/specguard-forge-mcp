@@ -1,0 +1,16 @@
+{
+  "name": "specguard-forge-mcp",
+  "version": "1.0.0",
+  "description": "SpecGuard Forge: Context-Grounded Confluence-to-Jira Spec Drift, Blast-Radius & Release Gate (Rovo Agent + rovo:mcp)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/specguard.test.mjs",
+    "demo": "node demo-server.mjs",
+    "validate:manifest": "node test/validate-manifest.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^4.2.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}
